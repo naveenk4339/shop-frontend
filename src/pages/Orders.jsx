@@ -1,17 +1,13 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import CancelOrder from '../components/CancelOrder.jsx';
+import LoadError from '../components/LoadError.jsx';
 import { formatOrderDate, formatPrice } from '../format.js';
+import { useFetch } from '../useFetch.js';
 
 export default function Orders() {
   const navigate = useNavigate();
-  const [orders, setOrders] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    api.orders().then(setOrders).catch((err) => setError(err.message));
-  }, []);
+  const { data: orders, error, loading, reload, setData: setOrders } = useFetch(() => api.orders(), []);
 
   const replaceOrder = (updated) =>
     setOrders((list) => list.map((o) => (o.id === updated.id ? updated : o)));
@@ -19,8 +15,8 @@ export default function Orders() {
   return (
     <div className="page-container orders-page">
       <h1 className="page-title">Your Orders</h1>
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {!orders && !error && <p className="loading">Loading…</p>}
+      {error && <LoadError message={error} onRetry={reload} />}
+      {loading && !orders && <p className="loading">Loading…</p>}
       {orders && orders.length === 0 && (
         <section className="panel empty-cart">
           <h2>You have not placed any orders yet</h2>

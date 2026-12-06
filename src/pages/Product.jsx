@@ -2,35 +2,37 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useCart } from '../CartContext.jsx';
+import LoadError from '../components/LoadError.jsx';
 import Price from '../components/Price.jsx';
 import QtySelect from '../components/QtySelect.jsx';
 import Rating from '../components/Rating.jsx';
 import { deliveryDate, discountPercent, formatPrice, MAX_QTY } from '../format.js';
 import { addRecentlyViewed } from '../recentlyViewed.js';
+import { useFetch } from '../useFetch.js';
 
 export default function Product() {
   const { productId } = useParams();
   const navigate = useNavigate();
   const cart = useCart();
-  const [product, setProduct] = useState(undefined); // undefined = loading, null = not found
+  // undefined = loading, null = not found. Reloads when the URL's product id changes.
+  const { data: product, error, loading, reload } = useFetch(
+    () => api.products().then((list) => list.find((p) => p.id === Number(productId)) ?? null),
+    [productId]
+  );
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
-  const [error, setError] = useState('');
 
+  // Record the view only once the product is actually shown.
   useEffect(() => {
-    api
-      .products()
-      .then((list) => {
-        const found = list.find((p) => p.id === Number(productId)) ?? null;
-        if (found) addRecentlyViewed(found.id);
-        setProduct(found);
-      })
-      .catch((err) => setError(err.message));
-  }, [productId]);
+    if (product) addRecentlyViewed(product.id);
+  }, [product]);
 
-  if (error) return <div className="page-container"><div className="alert alert-error" role="alert">{error}</div></div>;
-  if (product === undefined) return <p className="loading">Loading…</p>;
+  if (error) return <div className="page-container"><LoadError message={error} onRetry={reload} /></div>;
+  // Also covers moving to another product: don't show the previous one under the new URL.
+  if (product === undefined || (loading && product?.id !== Number(productId))) {
+    return <p className="loading">Loading…</p>;
+  }
   if (product === null) {
     return (
       <div className="page-container">
