@@ -9,6 +9,7 @@ log update instead.
 
 | Date | Improvement | Repo |
 | ---- | ----------- | ---- |
+| 2026-12-06 | `useFetch` custom hook for Home, Product and Your Orders: one place for loading and errors, a Try again button, and a fix for a race where a slow old response showed the wrong product | shop-frontend |
 | 2026-11-20 | Promo codes at checkout (`SAVE10` 10% off, `WELCOME5` $5 off $25+): Apply/Remove in the order summary; the discount is worked out and charged on the server, and saved on the order | shop-frontend + shop-backend |
 | 2026-11-19 | Automated tests for Save for later (13 end-to-end tests: quantity kept, 10-item cap, privacy, checkout leaves saved items alone) | shop-backend |
 | 2026-11-18 | Sign-in protection: after 5 wrong passwords in 15 minutes an email is locked for 15 minutes (429 + Retry-After) | shop-backend |
