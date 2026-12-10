@@ -11,6 +11,15 @@ describe('checkoutReducer', () => {
     expect(next.card).toEqual({ name: 'Ada', number: '', expiry: '', cvv: '' });
     expect(next.fieldErrors.name).toBeUndefined();
     expect(next.fieldErrors.cvv).toBe('Required');
+
+    const after = checkoutReducer(next, { type: 'field_changed', field: 'cvv', value: '123' });
+    expect(after.fieldErrors.cvv).toBeUndefined();
+  });
+
+  it('typing in one field leaves other fields’ errors alone', () => {
+    const start = { ...initialCheckoutState, fieldErrors: { name: 'Required', number: 'Invalid' } };
+    const next = checkoutReducer(start, { type: 'field_changed', field: 'number', value: '4242' });
+    expect(next.fieldErrors).toEqual({ name: 'Required', number: undefined });
   });
 
   it('never changes the state it was given', () => {
