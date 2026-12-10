@@ -1,75 +1,50 @@
-import { useState } from 'react';
+import { useReducer } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useCart } from '../CartContext.jsx';
+import { checkoutReducer, initialCheckoutState } from '../checkoutReducer.js';
 import { cardBrand, formatCardNumber, formatExpiry, validateCard } from '../cardValidation.js';
 import { deliveryDate, formatPrice } from '../format.js';
 
 export default function Checkout() {
   const navigate = useNavigate();
   const cart = useCart();
-  const [card, setCard] = useState({ name: '', number: '', expiry: '', cvv: '' });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [error, setError] = useState('');
-  const [paying, setPaying] = useState(false);
-  // Promo code: what's typed, and the server's answer once it's applied.
-  const [promoInput, setPromoInput] = useState('');
-  const [promo, setPromo] = useState(null); // { code, label, discount }
-  const [promoError, setPromoError] = useState('');
-  const [checkingPromo, setCheckingPromo] = useState(false);
+  const [state, dispatch] = useReducer(checkoutReducer, initialCheckoutState);
+  const { card, fieldErrors, error, paying, promoInput, promo, promoError, checkingPromo } = state;
 
   const applyPromo = async (e) => {
     e.preventDefault();
     if (!promoInput.trim()) {
-      setPromoError('Enter a promo code.');
+      dispatch({ type: 'promo_empty' });
       return;
     }
-    setCheckingPromo(true);
-    setPromoError('');
+    dispatch({ type: 'promo_check_started' });
     try {
-      setPromo(await api.checkCoupon(promoInput));
-      setPromoInput('');
+      dispatch({ type: 'promo_applied', promo: await api.checkCoupon(promoInput) });
     } catch (err) {
-      setPromoError(err.message);
-    } finally {
-      setCheckingPromo(false);
+      dispatch({ type: 'promo_failed', message: err.message });
     }
-  };
-
-  const removePromo = () => {
-    setPromo(null);
-    setPromoError('');
   };
 
   const update = (field, format = (v) => v) => (e) => {
-    setCard((prev) => ({ ...prev, [field]: format(e.target.value) }));
-    setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    dispatch({ type: 'field_changed', field, value: format(e.target.value) });
   };
 
   const handlePay = async (e) => {
     e.preventDefault();
     const errors = validateCard(card);
-    setFieldErrors(errors);
     if (Object.keys(errors).length) {
-      setError('Please correct the highlighted card details.');
+      dispatch({ type: 'submit_invalid', errors });
       return;
     }
 
-    setError('');
-    setPaying(true);
+    dispatch({ type: 'pay_started' });
     try {
       const order = await api.checkout(card, promo?.code);
       await cart.reload(); // the server empties the cart after payment
       navigate(`/order/${order.id}`, { replace: true, state: { order } });
     } catch (err) {
-      setError(err.message);
-      if (err.fields?.coupon) {
-        setPromo(null);
-        setPromoError(err.fields.coupon);
-      } else if (err.fields) {
-        setFieldErrors(err.fields);
-      }
-      setPaying(false);
+      dispatch({ type: 'pay_failed', message: err.message, fields: err.fields });
     }
   };
 
@@ -199,7 +174,7 @@ export default function Checkout() {
         {promo ? (
           <div className="promo-applied" role="status">
             <span>✓ <strong>{promo.code}</strong> applied: {promo.label}</span>
-            <button type="button" className="btn btn-link" onClick={removePromo} disabled={paying}>
+            <button type="button" className="btn btn-link" onClick={() => dispatch({ type: 'promo_removed' })} disabled={paying}>
               Remove
             </button>
           </div>
@@ -210,10 +185,7 @@ export default function Checkout() {
               <input
                 id="promo-code"
                 value={promoInput}
-                onChange={(e) => {
-                  setPromoInput(e.target.value);
-                  setPromoError('');
-                }}
+                onChange={(e) => dispatch({ type: 'promo_input_changed', value: e.target.value })}
                 placeholder="e.g. SAVE10"
                 autoComplete="off"
                 aria-describedby={promoError ? 'promo-error' : undefined}
