@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useCart } from '../CartContext.jsx';
+import LoadError from '../components/LoadError.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import RecentlyViewed from '../components/RecentlyViewed.jsx';
 import { discountPercent, formatPrice } from '../format.js';
 import { clearRecentlyViewed, getRecentlyViewed } from '../recentlyViewed.js';
+import { useFetch } from '../useFetch.js';
 
 const SORTS = {
   featured: { label: 'Featured', compare: (a, b) => a.id - b.id },
@@ -18,8 +20,7 @@ export default function Home() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const cart = useCart();
-  const [products, setProducts] = useState(null);
-  const [error, setError] = useState('');
+  const { data: products, error, reload } = useFetch(() => api.products(), []);
   const [addingId, setAddingId] = useState(null);
   const [justAdded, setJustAdded] = useState(null);
   const [recentIds, setRecentIds] = useState(getRecentlyViewed);
@@ -28,10 +29,6 @@ export default function Home() {
   const category = params.get('category') || '';
   const dealsOnly = params.get('deals') === '1';
   const sort = SORTS[params.get('sort')] ? params.get('sort') : 'featured';
-
-  useEffect(() => {
-    api.products().then(setProducts).catch((err) => setError(err.message));
-  }, []);
 
   const results = useMemo(() => {
     if (!products) return [];
@@ -112,7 +109,8 @@ export default function Home() {
       <div className="page-container">
         {showRecent && <RecentlyViewed products={recentProducts} onClear={clearHistory} />}
         <h1 className="page-title">{heading}</h1>
-        {(error || cart.error) && <div className="alert alert-error" role="alert">{error || cart.error}</div>}
+        {error && <LoadError message={error} onRetry={reload} />}
+        {cart.error && <div className="alert alert-error" role="alert">{cart.error}</div>}
 
         {products && results.length === 0 ? (
           <div className="empty-state">
