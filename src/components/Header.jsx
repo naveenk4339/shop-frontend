@@ -80,6 +80,7 @@ export default function Header({ user, onLogout }) {
       pickSuggestion(suggestions[activeIndex]);
     } else if (e.key === 'Escape') {
       setSuggestOpen(false);
+      setActiveIndex(-1);
     }
   };
 
@@ -121,6 +122,7 @@ export default function Header({ user, onLogout }) {
             onChange={(e) => {
               setQuery(e.target.value);
               setSuggestOpen(true);
+              setActiveIndex(-1); // new text: start again from the box
             }}
             onKeyDown={handleSearchKeyDown}
             onBlur={() => setSuggestOpen(false)}
