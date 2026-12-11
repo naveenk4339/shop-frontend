@@ -12,7 +12,6 @@ export function splitMatch(text, query) {
 // highlighted" (focus stays on the typed text); it wraps at both ends, like
 // most search boxes: Down from the last item goes back to -1, Up from -1 goes to the last.
 export function moveHighlight(index, step, count) {
-  if (count === 0) return -1;
   const slots = count + 1; // the items plus the "nothing highlighted" slot
   return ((((index + 1 + step) % slots) + slots) % slots) - 1;
 }
