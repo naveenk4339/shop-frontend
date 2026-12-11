@@ -5,7 +5,7 @@ React (Vite) UI for the shop. Talks to the [shop-backend](https://github.com/nav
 Looks and works like a familiar online store:
 
 - **Sign in / create account**, with a "Fill in demo account" button (`demo@shop.com` / `demo123`)
-- **Header**: search box with category filter, account and Sign out, Returns & Orders, cart with item count
+- **Header**: search box with category filter and suggestions as you type (debounced, arrow keys and Enter to pick), account and Sign out, Returns & Orders, cart with item count
 - **Departments bar**: All, Today's Deals, Grocery, Electronics, Home & Kitchen, Books
 - **Product grid**: star ratings, review counts, deal badges with % off and list price, delivery date, Add to Cart; sort by price or rating
 - **Recently viewed**: the home page shows the last products you opened, with Clear history (stored in the browser, cleared on sign out)
