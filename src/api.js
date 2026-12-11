@@ -50,6 +50,9 @@ export const api = {
   logout: () => request('/logout', { method: 'POST' }),
   me: () => request('/me'),
   products: () => request('/products', { authenticated: false }),
+  // Search-as-you-type suggestions (up to 6), optionally within one department.
+  suggest: (q, category) =>
+    request(`/products/suggest?${new URLSearchParams(category ? { q, category } : { q })}`, { authenticated: false }),
   cart: () => request('/cart'),
   setQty: (productId, qty) => request(`/cart/${productId}`, { method: 'PUT', body: { qty } }),
   clearCart: () => request('/cart', { method: 'DELETE' }),
